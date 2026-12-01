@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategy &amp; Design — Team Structure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --paper:#F7F8FB;
+    --surface:#FFFFFF;
+    --ink:#171C27;
+    --ink-soft:#5C6679;
+    --ink-faint:#98A1B3;
+    --line:#E3E7EF;
+    --line-strong:#C4CBDA;
+    --dash:#A9B3C6;
+
+    --c-head:#B4881F;
+    --c-design:#2F6FED;
+    --c-coordination:#7C4DEC;
+    --c-content:#0E9C79;
+    --c-campaign:#D9457F;
+    --c-motion:#E1622C;
+    --c-product:#0E7C9B;
+
+    /* project categories — reuse the function palette */
+    --c-citi:#2F6FED;
+    --c-client:#D9457F;
+    --c-internal:#0E9C79;
+    --c-pitch:#E1622C;
+    --c-manage:#B4881F;
+
+    --shadow: 0 1px 2px rgba(23,28,39,.05), 0 10px 24px -16px rgba(23,28,39,.28);
+    --shadow-lift: 0 2px 6px rgba(23,28,39,.06), 0 18px 34px -18px rgba(23,28,39,.34);
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:'Instrument Sans', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding: 60px 24px 90px;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(23,28,39,.055) 1px, transparent 0),
+      radial-gradient(880px 460px at 10% -8%, rgba(47,111,237,.07) 0%, transparent 62%),
+      radial-gradient(780px 460px at 104% 2%, rgba(225,98,44,.06) 0%, transparent 58%);
+    background-size: 24px 24px, auto, auto;
+  }
+  body.locked{ overflow:hidden; }
+
+  a, button{ font-family:inherit; color:var(--ink); }
+  .card, .pj-card, .pp-row, .tl-row, .tool-card, .rmate, .seg button, .fchip, .tab{ color:var(--ink); }
+  .name, .pj-name, .tool-name, .pop-name, .tl-id .name, .stat .v{ color:var(--ink); }
+  :focus-visible{ outline:2px solid var(--ink); outline-offset:3px; border-radius:8px; }
+
+  .wrap{ max-width:1360px; margin:0 auto; }
+
+  /* ---------- hero ---------- */
+  .hero{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-soft); background:var(--surface);
+    border:1px solid var(--line); padding:7px 15px; border-radius:999px; margin-bottom:22px;
+  }
+  .hero h1{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:clamp(32px,5vw,54px); font-weight:800;
+    letter-spacing:-.035em; margin:0 0 13px; line-height:1.03;
+  }
+  .hero h1 em{
+    font-style:normal;
+    background:linear-gradient(96deg, var(--c-design), var(--c-content) 48%, var(--c-motion) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero p{ max-width:520px; color:var(--ink-soft); font-size:14.5px; line-height:1.65; margin:0; }
+
+  /* ---------- function strip ---------- */
+  .legend{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(232px,1fr));
+    gap:10px; max-width:1080px; margin:40px auto 0;
+  }
+  .legend-item{
+    display:flex; align-items:flex-start; gap:10px;
+    background:var(--surface); border:1px solid var(--line); border-radius:13px;
+    padding:12px 14px; font-size:12.5px; color:var(--ink-soft); line-height:1.5;
+  }
+  .legend-dot{ flex:none; width:8px; height:8px; border-radius:50%; margin-top:6px; }
+  .legend-item b{ color:var(--ink); font-weight:600; }
+
+  /* ---------- tree ---------- */
+  .tree{ margin-top:64px; }
+  .head-row{ display:flex; justify-content:center; }
+
+  .connector{
+    position:relative; width:2px; height:40px; margin:0 auto;
+    background:repeating-linear-gradient(to bottom, var(--dash) 0 7px, transparent 7px 14px);
+    background-size:2px 14px; animation:dashY 1.3s linear infinite;
+  }
+  .connector::before,.connector::after{
+    content:""; position:absolute; left:50%; width:7px; height:7px; border-radius:50%;
+    background:var(--line-strong); box-shadow:0 0 0 3px var(--paper); transform:translate(-50%,-50%);
+  }
+  .connector::before{ top:0; } .connector::after{ top:100%; }
+
+  @keyframes dashY{ from{background-position:0 0} to{background-position:0 14px} }
+  @keyframes dashX{ from{background-position:0 0} to{background-position:14px 0} }
+
+  .branch-rail{
+    position:relative; display:grid; grid-template-columns:repeat(5,1fr);
+    gap:18px; padding-top:38px;
+  }
+  .branch-rail::before{
+    content:""; position:absolute; top:0; left:var(--edge,8.33%); right:var(--edge,8.33%); height:2px;
+    background:repeating-linear-gradient(to right, var(--dash) 0 7px, transparent 7px 14px);
+    background-size:14px 2px; animation:dashX 1.3s linear infinite;
+  }
+
+  .branch-col{ position:relative; display:flex; flex-direction:column; }
+  .branch-col::before{
+    content:""; position:absolute; top:-38px; left:50%; width:2px; height:38px;
+    background:repeating-linear-gradient(to bottom, var(--dash) 0 7px, transparent 7px 14px);
+    background-size:2px 14px; animation:dashY 1.3s linear infinite;
+  }
+  .branch-col::after{
+    content:""; position:absolute; top:-38px; left:50%; width:7px; height:7px;
+    border-radius:50%; background:var(--c); transform:translate(-50%,-50%);
+    box-shadow:0 0 0 3px var(--paper);
+  }
+
+  .branch-tag{
+    align-self:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--c); background:var(--surface);
+    border:1px solid var(--line); border-radius:999px;
+    padding:6px 12px; margin-bottom:16px; text-align:center;
+  }
+
+  .members{ margin-top:12px; display:flex; flex-direction:column; gap:12px; }
+
+  .sub-tag{
+    align-self:center; position:relative;
+    margin:16px 0 4px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--c); background:var(--surface);
+    border:1px solid color-mix(in srgb, var(--c) 32%, var(--line));
+    border-radius:999px; padding:5px 11px; text-align:center;
+  }
+  .sub-tag::before{
+    content:""; position:absolute; left:50%; top:-16px; width:2px; height:16px;
+    background:repeating-linear-gradient(to bottom, var(--dash) 0 5px, transparent 5px 10px);
+    background-size:2px 10px;
+  }
+
+  /* ---------- cards ---------- */
+  .card{
+    position:relative; width:100%; text-align:left;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:14px; padding:14px 14px 12px;
+    cursor:pointer; display:flex; flex-direction:column;
+    box-shadow:var(--shadow);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    opacity:0; animation:rise .5s cubic-bezier(.2,.8,.25,1) forwards;
+  }
+  @keyframes rise{ from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none} }
+
+  .card:hover{
+    transform:translateY(-3px); box-shadow:var(--shadow-lift);
+    border-color:color-mix(in srgb, var(--c) 45%, var(--line));
+  }
+  .card::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    border-radius:14px 14px 0 0;
+    background:linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 22%, transparent));
+  }
+
+  .id-row{ display:flex; align-items:center; gap:11px; margin-top:5px; }
+  .badge{
+    flex:none; width:38px; height:38px; border-radius:11px;
+    display:grid; place-items:center;
+    font-family:'JetBrains Mono', monospace; font-size:12.5px; font-weight:500;
+    color:var(--c);
+    background:color-mix(in srgb, var(--c) 10%, transparent);
+    border:1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  }
+  .card.head .badge{ width:46px; height:46px; border-radius:13px; font-size:15px; }
+  .name{ font-size:15px; font-weight:600; letter-spacing:-.015em; line-height:1.2; }
+  .card.head .name{ font-size:20px; }
+  .role{ font-size:11.5px; font-weight:500; color:var(--c); margin-top:3px; line-height:1.35; }
+  .card.head .role{ font-size:13px; }
+
+  .meta-row{
+    margin-top:13px; padding-top:10px; border-top:1px dashed var(--line-strong);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--ink-faint);
+  }
+  .loc{ display:flex; align-items:center; gap:5px; }
+  .loc svg{ width:11px; height:11px; opacity:.75; }
+  .more{ display:flex; align-items:center; gap:5px; color:var(--ink-soft); }
+  .more .ring{
+    display:grid; place-items:center; width:16px; height:16px; border-radius:50%;
+    border:1px solid var(--line-strong); font-size:10px; line-height:1;
+    transition:border-color .18s ease, color .18s ease;
+  }
+  .card:hover .more .ring{ border-color:var(--c); color:var(--c); }
+
+  /* ---------- overlay + stage ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:60;
+    background:rgba(23,28,39,.38);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    display:grid; place-items:center; padding:20px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
+    overflow:auto;
+  }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+
+  .stage{ position:relative; display:grid; place-items:center; }
+
+  .popup{
+    position:relative; z-index:2;
+    width:min(460px, 92vw);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:0 34px 80px -26px rgba(23,28,39,.5);
+    padding:22px 22px 20px;
+    overflow:visible;
+    opacity:0;
+  }
+  .overlay.open .popup{
+    animation:popIn .58s cubic-bezier(.22,1.15,.32,1) forwards;
+  }
+  @keyframes popIn{
+    0%{   opacity:0; transform:perspective(1000px) translateY(22px) scale(.86) rotateX(12deg); }
+    55%{  opacity:1; }
+    100%{ opacity:1; transform:perspective(1000px) translateY(0) scale(1) rotateX(0deg); }
+  }
+  .popup::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:4px;
+    border-radius:20px 20px 0 0;
+    background:linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 20%, transparent));
+    transform-origin:left center;
+    animation:sweep .65s cubic-bezier(.2,.85,.25,1) .14s backwards;
+  }
+  @keyframes sweep{ from{ transform:scaleX(0);} to{ transform:scaleX(1);} }
+
+  /* branch-coloured glow behind the panel */
+  .stage::before{
+    content:""; position:absolute; left:50%; top:50%;
+    width:70%; height:60%; transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, transparent), transparent 72%);
+    filter:blur(46px); opacity:0; z-index:0;
+    animation:glowIn .8s ease .1s forwards;
+  }
+  @keyframes glowIn{ to{ opacity:.5; } }
+
+  /* staggered reveal of the panel's own blocks */
+  .popup .rv{
+    opacity:0;
+    animation:rvUp .5s cubic-bezier(.2,.8,.25,1) forwards;
+    animation-delay:calc(180ms + var(--i,0) * 60ms);
+  }
+  @keyframes rvUp{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+
+  .pop-badge{ animation:badgePop .55s cubic-bezier(.34,1.5,.6,1) .16s both; }
+  @keyframes badgePop{ from{ opacity:0; transform:scale(.4) rotate(-14deg);} to{ opacity:1; transform:none; } }
+
+  .pop-close{
+    position:absolute; top:14px; right:14px;
+    width:28px; height:28px; border-radius:50%;
+    border:1px solid var(--line); background:var(--paper);
+    color:var(--ink-soft); cursor:pointer; font-size:13px; line-height:1;
+    display:grid; place-items:center;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .pop-close:hover{ background:var(--ink); color:#fff; border-color:var(--ink); transform:rotate(90deg); }
+  .pop-close{ transition:background .15s ease, color .15s ease, border-color .15s ease, transform .25s cubic-bezier(.3,1.3,.4,1); }
+  .pop-replay{
+    position:absolute; top:14px; right:48px;
+    width:28px; height:28px; border-radius:50%;
+    border:1px solid var(--line); background:var(--paper);
+    color:var(--ink-soft); cursor:pointer; font-size:13px; line-height:1;
+    display:grid; place-items:center;
+    transition:background .15s ease, color .15s ease, border-color .15s ease, transform .35s cubic-bezier(.3,1.3,.4,1);
+  }
+  .pop-replay:hover{ background:var(--c); color:#fff; border-color:var(--c); transform:rotate(-180deg); }
+
+  .pop-head{ display:flex; align-items:center; gap:13px; margin:6px 68px 14px 0; }
+  .pop-badge{
+    flex:none; width:46px; height:46px; border-radius:13px;
+    display:grid; place-items:center;
+    font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:500;
+    color:var(--c);
+    background:color-mix(in srgb, var(--c) 10%, transparent);
+    border:1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  }
+  .pop-name{ font-size:19px; font-weight:600; letter-spacing:-.02em; line-height:1.15; }
+  .pop-role{ font-size:12.5px; font-weight:500; color:var(--c); margin-top:3px; }
+
+  .pop-meta{
+    display:flex; flex-wrap:wrap; gap:7px; margin-bottom:15px;
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; color:var(--ink-faint);
+  }
+  .pop-meta span{
+    border:1px solid var(--line); border-radius:999px; padding:5px 10px;
+    display:flex; align-items:center; gap:5px;
+  }
+  .pop-meta svg{ width:11px; height:11px; }
+
+  .pop-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px; letter-spacing:.15em; text-transform:uppercase;
+    color:var(--ink-faint); margin-bottom:8px;
+  }
+  .pop-resp{ font-size:13px; line-height:1.6; color:var(--ink); margin:0 0 16px; }
+  .pop-divider{ height:1px; background:var(--line); margin:0 0 14px; }
+  .skills{ display:flex; flex-wrap:wrap; gap:5px; }
+  .skill{
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; line-height:1.4;
+    padding:4px 7px; border-radius:7px;
+    color:var(--ink-soft); background:var(--paper); border:1px solid var(--line);
+  }
+  .skill.key{
+    color:var(--c); background:color-mix(in srgb, var(--c) 8%, transparent);
+    border-color:color-mix(in srgb, var(--c) 30%, transparent);
+  }
+  .popup .skill{
+    animation:chipIn .4s cubic-bezier(.2,.9,.3,1) backwards;
+    animation-delay:calc(430ms + var(--n,0) * 26ms);
+  }
+  @keyframes chipIn{ from{ opacity:0; transform:translateY(7px) scale(.92);} to{ opacity:1; transform:none; } }
+  .skill{ transition:transform .15s ease, border-color .15s ease; }
+  .skill:hover{ transform:translateY(-2px); border-color:var(--c); }
+
+  /* ---------- orbiting tool logos ---------- */
+  .spoke{
+    position:absolute; left:50%; top:50%; height:0;
+    width:var(--len); transform-origin:0 50%;
+    transform:rotate(var(--ang)) scaleX(0);
+    border-top:1px dashed rgba(255,255,255,.55);
+    opacity:0; z-index:1;
+    animation:spokeDraw .62s cubic-bezier(.3,.9,.3,1) forwards;
+    animation-delay:var(--d);
+  }
+  @keyframes spokeDraw{
+    0%{ opacity:0; transform:rotate(var(--ang)) scaleX(0); }
+    30%{ opacity:.75; }
+    100%{ opacity:.6; transform:rotate(var(--ang)) scaleX(1); }
+  }
+
+  .token{
+    position:absolute; left:50%; top:50%; z-index:3;
+    width:46px; height:46px; border-radius:14px;
+    display:grid; place-items:center;
+    background:var(--surface);
+    border:1px solid var(--line);
+    box-shadow:0 8px 20px -10px rgba(23,28,39,.45);
+    opacity:0;
+    animation:burst .78s cubic-bezier(.28,1.2,.4,1) forwards;
+    animation-delay:var(--d);
+  }
+  @keyframes burst{
+    0%{   opacity:0; transform:translate(-50%,-50%) scale(.15) rotate(-40deg); }
+    45%{  opacity:1; }
+    72%{  transform:translate(-50%,-50%) translate(calc(var(--tx) * 1.13), calc(var(--ty) * 1.13)) scale(1.12) rotate(8deg); }
+    100%{ opacity:1; transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) scale(1) rotate(0deg); }
+  }
+  .token .glyph{ display:grid; place-items:center; }
+  .token .bobber{
+    display:grid; place-items:center;
+    animation:bob 3.4s ease-in-out infinite;
+    animation-delay:calc(var(--d) + .8s);
+  }
+  @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-4px);} }
+  .token svg{ width:var(--gs,26px); height:var(--gs,26px); display:block; }
+  .token::after{
+    content:""; position:absolute; inset:-6px; border-radius:19px;
+    border:1px solid rgba(255,255,255,.5);
+    opacity:0; animation:ringPulse .9s ease-out forwards;
+    animation-delay:var(--d); pointer-events:none;
+  }
+  @keyframes ringPulse{
+    0%{ opacity:0; transform:scale(.6); }
+    35%{ opacity:.9; }
+    100%{ opacity:0; transform:scale(1.4); }
+  }
+  .token .mark{
+    width:calc(var(--gs,26px) + 5px); height:calc(var(--gs,26px) + 5px); border-radius:8px;
+    display:grid; place-items:center;
+    font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:600;
+    letter-spacing:-.02em;
+  }
+  .token .lbl{
+    position:absolute; top:calc(100% + 7px); left:50%; transform:translateX(-50%);
+    font-family:'JetBrains Mono', monospace; font-size:9px; letter-spacing:.04em;
+    color:#fff; white-space:nowrap; opacity:.85;
+    background:rgba(23,28,39,.55); border:1px solid rgba(255,255,255,.14);
+    padding:3px 7px; border-radius:999px;
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    transition:opacity .18s ease, background .18s ease;
+  }
+  .token{ transition:box-shadow .2s ease, border-color .2s ease; }
+  .token .glyph{ transition:transform .22s cubic-bezier(.3,1.3,.4,1); }
+  .token:hover{ box-shadow:0 14px 30px -10px rgba(0,0,0,.55); border-color:#fff; }
+  .token:hover .glyph{ transform:scale(1.18); }
+  .token:hover .lbl{ opacity:1; background:rgba(23,28,39,.8); }
+
+  /* inline tool row (small screens) */
+  .tools-inline{ display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
+  .tools-inline .chipish{
+    display:flex; align-items:center; gap:6px;
+    border:1px solid var(--line); border-radius:9px; padding:4px 8px 4px 5px;
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; color:var(--ink-soft);
+    background:var(--paper);
+  }
+  .tools-inline .mark{ width:20px; height:20px; border-radius:6px; display:grid; place-items:center; font-size:8.5px; font-family:'JetBrains Mono', monospace; font-weight:600; }
+  .tools-inline svg{ width:18px; height:18px; }
+
+  footer{
+    max-width:1080px; margin:74px auto 0; text-align:center;
+    color:var(--ink-faint); font-size:11px;
+    font-family:'JetBrains Mono', monospace; letter-spacing:.08em;
+  }
+
+
+  /* ---------- view tabs ---------- */
+  .tabs{
+    display:flex; gap:5px; width:max-content; margin:38px auto 0;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:999px; padding:5px; box-shadow:var(--shadow);
+  }
+  .tab{
+    display:flex; align-items:center; gap:9px;
+    border:0; background:transparent; cursor:pointer;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px; letter-spacing:.15em; text-transform:uppercase;
+    color:var(--ink-soft); padding:10px 20px; border-radius:999px;
+    transition:color .18s ease, background .18s ease;
+  }
+  .tab .count{
+    font-size:9.5px; letter-spacing:0; padding:2px 7px; border-radius:999px;
+    background:var(--paper); border:1px solid var(--line); color:var(--ink-faint);
+    transition:background .18s ease, border-color .18s ease, color .18s ease;
+  }
+  .tab:hover:not([aria-selected="true"]){ color:var(--ink); background:var(--paper); }
+  .tab[aria-selected="true"]{ background:var(--ink); color:#fff; }
+  .tab[aria-selected="true"] .count{ background:rgba(255,255,255,.17); border-color:transparent; color:#fff; }
+
+  .view{ display:none; }
+  .view.is-active{ display:block; animation:viewIn .42s cubic-bezier(.2,.8,.25,1); }
+  @keyframes viewIn{ from{ opacity:0; transform:translateY(12px);} to{ opacity:1; transform:none;} }
+
+  /* ---------- projects toolbar ---------- */
+  .pj-bar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    max-width:1080px; margin:46px auto 0;
+  }
+  .seg{
+    display:flex; gap:3px; padding:4px;
+    background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  }
+  .seg button{
+    border:0; background:transparent; cursor:pointer; border-radius:9px;
+    font-family:'JetBrains Mono', monospace; font-size:10px;
+    letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); padding:8px 14px;
+    transition:color .16s ease, background .16s ease;
+  }
+  .seg button:hover{ color:var(--ink); }
+  .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); }
+
+  .search{
+    flex:1; min-width:210px; position:relative; display:flex; align-items:center;
+  }
+  .search svg{
+    position:absolute; left:13px; width:14px; height:14px;
+    color:var(--ink-faint); pointer-events:none;
+  }
+  .search input{
+    width:100%; font-family:inherit; font-size:13px; color:var(--ink);
+    padding:11px 14px 11px 35px;
+    background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    transition:border-color .16s ease, box-shadow .16s ease;
+  }
+  .search input::placeholder{ color:var(--ink-faint); }
+  .search input:focus{
+    outline:none; border-color:var(--ink-soft);
+    box-shadow:0 0 0 3px rgba(23,28,39,.06);
+  }
+
+  .filters{
+    display:flex; flex-wrap:wrap; gap:6px;
+    max-width:1080px; margin:14px auto 0;
+  }
+  .fchip{
+    display:flex; align-items:center; gap:7px; cursor:pointer;
+    font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); background:var(--surface);
+    border:1px solid var(--line); border-radius:999px; padding:7px 13px;
+    transition:border-color .16s ease, color .16s ease, background .16s ease;
+  }
+  .fchip .dot{ width:7px; height:7px; border-radius:50%; background:var(--c, var(--ink-faint)); }
+  .fchip:hover{ color:var(--ink); }
+  .fchip[aria-pressed="true"]{
+    color:var(--c, var(--ink)); border-color:color-mix(in srgb, var(--c, var(--ink)) 46%, var(--line));
+    background:color-mix(in srgb, var(--c, var(--ink)) 7%, var(--surface));
+  }
+  .fchip .n{ letter-spacing:0; color:var(--ink-faint); }
+
+  /* ---------- project grid ---------- */
+  .pj-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(292px,1fr));
+    gap:14px; max-width:1080px; margin:26px auto 0;
+  }
+  .pj-card{
+    position:relative; text-align:left; width:100%; cursor:pointer;
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:17px 16px 14px; display:flex; flex-direction:column;
+    box-shadow:var(--shadow);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    opacity:0; animation:rise .5s cubic-bezier(.2,.8,.25,1) forwards;
+  }
+  .pj-card::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    border-radius:16px 16px 0 0;
+    background:linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 20%, transparent));
+  }
+  .pj-card:hover{
+    transform:translateY(-3px); box-shadow:var(--shadow-lift);
+    border-color:color-mix(in srgb, var(--c) 45%, var(--line));
+  }
+  .pj-cat{
+    font-family:'JetBrains Mono', monospace; font-size:9px;
+    letter-spacing:.15em; text-transform:uppercase; color:var(--c);
+    margin-top:4px;
+  }
+  .pj-name{ font-size:16px; font-weight:600; letter-spacing:-.02em; margin-top:6px; line-height:1.2; }
+  .pj-desc{ font-size:12.5px; line-height:1.55; color:var(--ink-soft); margin-top:7px; }
+  .pj-foot{
+    margin-top:auto; padding-top:13px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .pj-foot .pj-count{
+    font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--ink-faint);
+  }
+  .avatars{ display:flex; padding-left:6px; }
+  .av{
+    width:27px; height:27px; border-radius:9px; margin-left:-6px;
+    display:grid; place-items:center;
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; font-weight:500;
+    color:var(--c); background:color-mix(in srgb, var(--c) 11%, var(--surface));
+    border:1px solid color-mix(in srgb, var(--c) 26%, transparent);
+    box-shadow:0 0 0 2px var(--surface);
+    transition:transform .16s ease;
+  }
+  .pj-card:hover .av{ transform:translateY(-2px); }
+  .av.rest{ color:var(--ink-faint); background:var(--paper); border-color:var(--line); }
+
+  /* ---------- by-person list ---------- */
+  .pp-list{ max-width:1080px; margin:26px auto 0; display:flex; flex-direction:column; gap:10px; }
+  .pp-row{
+    display:grid; grid-template-columns:242px 1fr; align-items:center; gap:16px;
+    width:100%; text-align:left; cursor:pointer;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:13px 15px; box-shadow:var(--shadow);
+    transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    opacity:0; animation:rise .45s cubic-bezier(.2,.8,.25,1) forwards;
+  }
+  .pp-row:hover{
+    transform:translateX(3px); box-shadow:var(--shadow-lift);
+    border-color:color-mix(in srgb, var(--c) 45%, var(--line));
+  }
+  .pp-id{ display:flex; align-items:center; gap:11px; min-width:0; }
+  .pp-id .badge{ width:34px; height:34px; border-radius:10px; font-size:11.5px; }
+  .pp-id .name{ font-size:14px; }
+  .pp-id .role{ font-size:10.5px; line-height:1.35; }
+  .pp-chips{ display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
+  .pchip{
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; line-height:1.4;
+    padding:5px 9px; border-radius:999px;
+    color:var(--pc); background:color-mix(in srgb, var(--pc) 8%, transparent);
+    border:1px solid color-mix(in srgb, var(--pc) 28%, transparent);
+  }
+
+  .pj-empty{
+    max-width:1080px; margin:32px auto 0; text-align:center;
+    background:var(--surface); border:1px dashed var(--line-strong); border-radius:16px;
+    padding:38px 20px; color:var(--ink-soft); font-size:13.5px; line-height:1.6;
+  }
+  .pj-empty b{ color:var(--ink); font-weight:600; display:block; margin-bottom:5px; font-size:15px; }
+
+  /* ---------- popup: project variant ---------- */
+  .pop-projects{ display:flex; flex-wrap:wrap; gap:5px; margin-bottom:16px; }
+  .pop-projects .pchip{
+    animation:chipIn .4s cubic-bezier(.2,.9,.3,1) backwards;
+    animation-delay:calc(300ms + var(--n,0) * 34ms);
+    transition:transform .15s ease;
+  }
+  .pop-projects .pchip:hover{ transform:translateY(-2px); }
+
+  .roster{
+    display:flex; flex-direction:column; gap:7px;
+    max-height:44vh; overflow:auto; padding-right:3px;
+    mask-image:linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+    -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  }
+  .roster.short{ mask-image:none; -webkit-mask-image:none; }
+  .roster::-webkit-scrollbar{ width:6px; }
+  .roster::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:99px; }
+  .rmate{
+    display:flex; align-items:center; gap:11px; width:100%; text-align:left; cursor:pointer;
+    background:var(--paper); border:1px solid var(--line); border-radius:11px; padding:9px 11px;
+    transition:border-color .15s ease, background .15s ease, transform .15s ease;
+    animation:rvUp .45s cubic-bezier(.2,.8,.25,1) backwards;
+    animation-delay:calc(260ms + var(--n,0) * 42ms);
+  }
+  .rmate:hover{ border-color:var(--c); background:var(--surface); transform:translateX(3px); }
+  .rmate .badge{ width:31px; height:31px; border-radius:9px; font-size:11px; }
+  .rmate .name{ font-size:13.5px; }
+  .rmate .role{ font-size:10.5px; color:var(--ink-soft); }
+  .rmate .go{ margin-left:auto; color:var(--ink-faint); font-size:14px; }
+
+
+  /* ---------- role tag chip ---------- */
+  .tagchip{
+    display:inline-block; margin-left:7px; vertical-align:middle;
+    font-family:'JetBrains Mono', monospace; font-size:8px; font-weight:500;
+    letter-spacing:.14em; text-transform:uppercase; white-space:nowrap;
+    padding:3px 7px; border-radius:999px;
+    color:var(--c, var(--ink-soft));
+    background:color-mix(in srgb, var(--c, var(--ink-soft)) 9%, transparent);
+    border:1px solid color-mix(in srgb, var(--c, var(--ink-soft)) 30%, transparent);
+  }
+  .pop-name .tagchip{ font-size:8.5px; }
+
+  /* ---------- joining timeline ---------- */
+  .tl{ max-width:1080px; margin:46px auto 0; }
+  .tl-year{
+    display:flex; align-items:center; gap:11px; margin:26px 0 12px;
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--ink);
+  }
+  .tl-year:first-child{ margin-top:0; }
+  .tl-year span{ color:var(--ink-faint); letter-spacing:.1em; }
+  .tl-year::after{ content:""; flex:1; height:1px; background:var(--line); }
+
+  .tl-rows{ position:relative; display:flex; flex-direction:column; gap:9px; padding-left:96px; }
+  .tl-rows::before{
+    content:""; position:absolute; left:80px; top:6px; bottom:6px;
+    width:1px; background:linear-gradient(var(--line-strong), var(--line));
+  }
+  .tl-row{
+    position:relative; display:grid;
+    grid-template-columns:1fr auto; align-items:center; gap:14px;
+    width:100%; text-align:left; cursor:pointer;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:12px 15px; box-shadow:var(--shadow);
+    transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    opacity:0; animation:rise .45s cubic-bezier(.2,.8,.25,1) forwards;
+  }
+  .tl-row:hover{
+    transform:translateX(3px); box-shadow:var(--shadow-lift);
+    border-color:color-mix(in srgb, var(--c) 45%, var(--line));
+  }
+  .tl-date{
+    position:absolute; left:-96px; width:62px; text-align:right;
+    font-family:'JetBrains Mono', monospace; font-size:10px;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); line-height:1.35;
+  }
+  .tl-date b{ display:block; font-size:15px; font-weight:600; color:var(--ink); letter-spacing:-.02em; }
+  .tl-dot{
+    position:absolute; left:-16px; top:50%; transform:translate(-50%,-50%);
+    width:9px; height:9px; border-radius:50%;
+    background:var(--c); box-shadow:0 0 0 3px var(--paper), 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent);
+  }
+  .tl-id{ display:flex; align-items:center; gap:11px; min-width:0; }
+  .tl-id .badge{ width:34px; height:34px; border-radius:10px; font-size:11.5px; }
+  .tl-id .name{ font-size:14px; display:block; }
+  .tl-id .role{ font-size:10.5px; line-height:1.35; display:block; color:var(--c); }
+  .tl-right{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; justify-content:flex-end; }
+  .tl-tenure{
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; line-height:1.4;
+    padding:5px 10px; border-radius:999px; white-space:nowrap;
+    color:var(--c); background:color-mix(in srgb, var(--c) 8%, transparent);
+    border:1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  }
+  .tl-fn{
+    font-family:'JetBrains Mono', monospace; font-size:9px;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint);
+  }
+
+  /* ---------- tools grid ---------- */
+  .tool-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(218px,1fr));
+    gap:13px; max-width:1080px; margin:26px auto 0;
+  }
+  .tool-card{
+    position:relative; text-align:left; width:100%; cursor:pointer;
+    display:flex; flex-direction:column; gap:10px;
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:16px 15px 14px; box-shadow:var(--shadow);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    opacity:0; animation:rise .5s cubic-bezier(.2,.8,.25,1) forwards;
+  }
+  .tool-card::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    border-radius:16px 16px 0 0;
+    background:linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 20%, transparent));
+  }
+  .tool-card:hover{
+    transform:translateY(-3px); box-shadow:var(--shadow-lift);
+    border-color:color-mix(in srgb, var(--c) 45%, var(--line));
+  }
+  .tool-top{ display:flex; align-items:center; gap:11px; margin-top:4px; }
+  .tool-glyph{
+    flex:none; width:42px; height:42px; border-radius:13px;
+    display:grid; place-items:center;
+    background:var(--paper); border:1px solid var(--line);
+    transition:transform .2s cubic-bezier(.3,1.3,.4,1);
+  }
+  .tool-card:hover .tool-glyph{ transform:scale(1.08) rotate(-3deg); }
+  .tool-glyph svg{ width:24px; height:24px; display:block; }
+  .tool-glyph .mark{
+    width:27px; height:27px; border-radius:8px; display:grid; place-items:center;
+    font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:600;
+  }
+  .tool-name{ font-size:15px; font-weight:600; letter-spacing:-.02em; line-height:1.2; }
+  .tool-cat{
+    font-family:'JetBrains Mono', monospace; font-size:9px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--c); margin-top:5px;
+  }
+  .tool-foot{
+    margin-top:auto; padding-top:4px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .tool-foot .tool-count{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--ink-faint); }
+  .tool-bar{ height:4px; border-radius:99px; background:var(--paper); border:1px solid var(--line); overflow:hidden; }
+  .tool-bar i{ display:block; height:100%; background:var(--c); width:var(--w,0%); border-radius:99px; }
+
+  .pop-toolhead{
+    width:54px; height:54px; border-radius:16px; flex:none;
+    display:grid; place-items:center; background:var(--paper); border:1px solid var(--line);
+  }
+  .pop-toolhead svg{ width:30px; height:30px; display:block; }
+  .pop-toolhead .mark{
+    width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+    font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:600;
+  }
+
+  @media (max-width:720px){
+    .tl-rows{ padding-left:0; }
+    .tl-rows::before{ display:none; }
+    .tl-row{ grid-template-columns:1fr; gap:11px; padding-top:34px; }
+    .tl-date{ position:absolute; left:15px; top:11px; width:auto; text-align:left; display:flex; gap:6px; align-items:baseline; }
+    .tl-date b{ display:inline; font-size:13px; }
+    .tl-dot{ left:auto; right:15px; top:19px; transform:none; }
+    .tl-right{ justify-content:flex-start; }
+    .tl-row:hover{ transform:none; }
+    .tool-grid{ grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1200px){ .branch-rail{ grid-template-columns:repeat(3,1fr); row-gap:48px; } }
+  @media (max-width:720px){
+    body{ padding:42px 16px 70px; }
+    .branch-rail{ grid-template-columns:1fr; padding-top:18px; }
+    .branch-rail::before, .branch-col::before, .branch-col::after{ display:none; }
+    .branch-col{ margin-top:22px; }
+    .card.head{ width:100% !important; }
+    .overlay{ padding:14px; }
+    .tabs{ width:100%; justify-content:center; }
+    .tab{ flex:1; justify-content:center; padding:10px 12px; letter-spacing:.1em; }
+    .pj-grid{ grid-template-columns:1fr; }
+    .pp-row{ grid-template-columns:1fr; gap:11px; }
+    .pp-chips{ justify-content:flex-start; }
+    .pp-row:hover{ transform:none; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .connector, .branch-rail::before, .branch-col::before,
+    .token .bobber{ animation:none !important; }
+    .card, .pj-card, .pp-row, .tl-row, .tool-card, .popup, .popup .rv, .popup .skill,
+    .pop-projects .pchip, .rmate, .token, .spoke{
+      animation-duration:.35s !important;
+      animation-timing-function:ease !important;
+    }
+  }
+</style>
+
+<link id="css-theme" rel="stylesheet" type="text/css" href="/css-theme_e8a4f1b118ff8d52ecc804c33f37fa284b9b8e24.css">
+<script id="scripts" type="text/javascript" src="/scripts_6af28b384ec91268cfd87963db7694491e8c3761.js"></script>
+<meta name="referrer" content="same-origin" />
+<meta name="rc-sdk-transport-enabled" content="off" />
+
+			<link rel="icon" sizes="16x16" type="image/png" href=/assets/favicon_16.png />
+			<link rel="icon" sizes="32x32" type="image/png" href=/assets/favicon_32.png />
+				<link rel="icon" sizes="any" type="image/svg+xml" href=/assets/favicon.svg />
+<title>Xerago Chat</title><meta name="application-name" content="Xerago Chat"><meta name="apple-mobile-web-app-title" content="Xerago Chat">
+<meta http-equiv="content-language" content=""><meta name="language" content="">
+<meta name="robots" content="INDEX,FOLLOW">
+<meta name="msvalidate.01" content="">
+<meta name="google-site-verification" content="">
+<meta property="fb:app_id" content="">
+<base href="/">
+<meta name="rc-message-parser-max-length" content="0" />
+<link id="css-theme" rel="stylesheet" type="text/css" href="/css-theme_e8a4f1b118ff8d52ecc804c33f37fa284b9b8e24.css">
+<script id="scripts" type="text/javascript" src="/scripts_6af28b384ec91268cfd87963db7694491e8c3761.js"></script>
+<meta name="referrer" content="same-origin" />
+<meta name="rc-sdk-transport-enabled" content="off" />
+
+			<link rel="icon" sizes="16x16" type="image/png" href=/assets/favicon_16.png />
+			<link rel="icon" sizes="32x32" type="image/png" href=/assets/favicon_32.png />
+				<link rel="icon" sizes="any" type="image/svg+xml" href=/assets/favicon.svg />
+<title>Xerago Chat</title><meta name="application-name" content="Xerago Chat"><meta name="apple-mobile-web-app-title" content="Xerago Chat">
+<meta http-equiv="content-language" content=""><meta name="language" content="">
+<meta name="robots" content="INDEX,FOLLOW">
+<meta name="msvalidate.01" content="">
+<meta name="google-site-verification" content="">
+<meta property="fb:app_id" content="">
+<base href="/">
+<meta name="rc-message-parser-max-length" content="0" />
+</head>
+<body>
+
+<noscript style="color: white; text-align:center">
+	You need to enable JavaScript to run this app.
+</noscript>
+<div id="react-root">
+	<div class="page-loading" role="alert" aria-busy="true" aria-live="polite" aria-label="loading">
+		<div class="loading__animation">
+			<div class="loading__animation__bounce"></div>
+			<div class="loading__animation__bounce"></div>
+			<div class="loading__animation__bounce"></div>
+		</div>
+	</div>
+</div>
+
+<style id='css-variables'> :root {}</style>
+
+
+<noscript style="color: white; text-align:center">
+	You need to enable JavaScript to run this app.
+</noscript>
+<div id="react-root">
+	<div class="page-loading" role="alert" aria-busy="true" aria-live="polite" aria-label="loading">
+		<div class="loading__animation">
+			<div class="loading__animation__bounce"></div>
+			<div class="loading__animation__bounce"></div>
+			<div class="loading__animation__bounce"></div>
+		</div>
+	</div>
+</div>
+
+<style id='css-variables'> :root {}</style>
+
+
+
+
+
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Xerago · Strategy &amp; Design</div>
+    <h1>Who does <em>what</em>,<br>and who they work with.</h1>
+    <p>A map of the Strategy &amp; Design team and the work it runs. Click any card to open a person's responsibility, skills and tools — or switch tabs for joining dates, projects and the tool stack.</p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Switch view">
+    <button class="tab" type="button" role="tab" id="tab-team" data-view="team"
+            aria-controls="view-team" aria-selected="true">Team <span class="count" id="cntTeam"></span></button>
+    <button class="tab" type="button" role="tab" id="tab-dates" data-view="dates"
+            aria-controls="view-dates" aria-selected="false">Date of Joining <span class="count" id="cntDates"></span></button>
+    <button class="tab" type="button" role="tab" id="tab-projects" data-view="projects"
+            aria-controls="view-projects" aria-selected="false">Projects <span class="count" id="cntProjects"></span></button>
+    <button class="tab" type="button" role="tab" id="tab-tools" data-view="tools"
+            aria-controls="view-tools" aria-selected="false">Tools <span class="count" id="cntTools"></span></button>
+  </div>
+
+  <section class="view is-active" id="view-team" role="tabpanel" aria-labelledby="tab-team">
+    <div class="legend" id="legend"></div>
+
+    <div class="tree">
+      <div class="head-row" id="headRow"></div>
+      <div class="connector"></div>
+      <div class="branch-rail" id="branchRail"></div>
+    </div>
+  </section>
+
+
+  <section class="view" id="view-dates" role="tabpanel" aria-labelledby="tab-dates">
+    <div id="djBody"></div>
+  </section>
+
+  <section class="view" id="view-projects" role="tabpanel" aria-labelledby="tab-projects">
+    <div class="pj-bar">
+      <div class="seg" role="group" aria-label="Group projects by">
+        <button type="button" id="segProject" aria-pressed="true">By project</button>
+        <button type="button" id="segPerson" aria-pressed="false">By person</button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input type="search" id="pjSearch" placeholder="Search a project, person or client" aria-label="Search projects and people">
+      </label>
+    </div>
+
+    <div class="filters" id="pjFilters"></div>
+    <div id="pjBody"></div>
+  </section>
+
+
+  <section class="view" id="view-tools" role="tabpanel" aria-labelledby="tab-tools">
+    <div class="pj-bar">
+      <div class="seg" role="group" aria-label="Sort tools">
+        <button type="button" id="segToolUse" aria-pressed="true">Most used</button>
+        <button type="button" id="segToolAZ" aria-pressed="false">A – Z</button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input type="search" id="tlSearch" placeholder="Search a tool" aria-label="Search tools">
+      </label>
+    </div>
+    <div class="filters" id="tlFilters"></div>
+    <div id="tlBody"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="popName">
+  <div class="stage" id="stage">
+    <div class="popup" id="popup"></div>
+  </div>
+</div>
+
+<script>
+/* ============ tool marks ============ */
+const mono = (t, bg, fg) =>
+  `<div class="mark" style="background:${bg};color:${fg}">${t}</div>`;
+
+const TOOLS = {
+  "ChatGPT": { label:"ChatGPT", svg:`<svg viewBox="0 0 24 24" fill="none" stroke="#10A37F" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.2 19 7.1v7.8L12 18.8 5 14.9V7.1z"/><path d="M12 3.2v7.8l7 3.9M12 11 5 14.9"/></svg>` },
+  "Claude":  { label:"Claude",  svg:`<svg viewBox="0 0 24 24" fill="#D97757"><g transform="translate(12,12)"><rect x="-1.05" y="-11" width="2.1" height="22" rx="1.05"/><rect x="-1.05" y="-11" width="2.1" height="22" rx="1.05" transform="rotate(45)"/><rect x="-1.05" y="-11" width="2.1" height="22" rx="1.05" transform="rotate(90)"/><rect x="-1.05" y="-11" width="2.1" height="22" rx="1.05" transform="rotate(135)"/><rect x="-.85" y="-11" width="1.7" height="22" rx=".85" transform="rotate(22.5)"/><rect x="-.85" y="-11" width="1.7" height="22" rx=".85" transform="rotate(67.5)"/><rect x="-.85" y="-11" width="1.7" height="22" rx=".85" transform="rotate(112.5)"/><rect x="-.85" y="-11" width="1.7" height="22" rx=".85" transform="rotate(157.5)"/></g></svg>` },
+  "Gemini AI": { label:"Gemini", svg:`<svg viewBox="0 0 24 24"><defs><linearGradient id="gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285F4"/><stop offset=".55" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs><path d="M12 1.5c.5 5.6 4.4 9.5 10 10-5.6.5-9.5 4.4-10 10-.5-5.6-4.4-9.5-10-10 5.6-.5 9.5-4.4 10-10z" fill="url(#gem)"/></svg>` },
+  "Figma": { label:"Figma", svg:`<svg viewBox="0 0 24 24"><rect x="6" y="1.5" width="6" height="7" rx="3.5" fill="#F24E1E"/><rect x="12" y="1.5" width="6" height="7" rx="3.5" fill="#FF7262"/><rect x="6" y="8.5" width="6" height="7" rx="3.5" fill="#A259FF"/><rect x="6" y="15.5" width="6" height="7" rx="3.5" fill="#0ACF83"/><circle cx="15" cy="12" r="3.5" fill="#1ABCFE"/></svg>` },
+  "Figma Make": { label:"Figma Make", svg:`<svg viewBox="0 0 24 24"><rect x="6" y="1.5" width="6" height="7" rx="3.5" fill="#F24E1E"/><rect x="12" y="1.5" width="6" height="7" rx="3.5" fill="#FF7262"/><rect x="6" y="8.5" width="6" height="7" rx="3.5" fill="#A259FF"/><rect x="6" y="15.5" width="6" height="7" rx="3.5" fill="#0ACF83"/><circle cx="15" cy="12" r="3.5" fill="#1ABCFE"/></svg>` },
+  "Photoshop": { label:"Photoshop", html: mono("Ps","#001E36","#31A8FF") },
+  "Illustrator": { label:"Illustrator", html: mono("Ai","#2B0000","#FF9A00") },
+  "After Effects": { label:"After Effects", html: mono("Ae","#00005B","#9999FF") },
+  "Premiere Pro": { label:"Premiere Pro", html: mono("Pr","#00005B","#9999FF") },
+  "Adobe Suite": { label:"Adobe", svg:`<svg viewBox="0 0 24 24" fill="#EC1C24"><path d="M9.2 2.5H2.5v19zM14.8 2.5h6.7v19zM12 8.6l4.3 12.9h-2.8l-1.3-3.9H8.9z"/></svg>` },
+  "Canva": { label:"Canva", svg:`<svg viewBox="0 0 24 24"><defs><linearGradient id="cnv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00C4CC"/><stop offset="1" stop-color="#7D2AE8"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#cnv)"/><path d="M15.4 14.6c-.9 1.5-2.4 2.5-3.9 2.5-2 0-3.3-1.6-3.3-3.9 0-3.1 2-6.1 4.4-6.1 1.2 0 1.9.7 1.9 1.7 0 .6-.2 1.1-.6 1.5-.3.3-.7.1-.6-.3.1-.3.1-.6.1-.8 0-.6-.3-1-.8-1-1.3 0-2.5 2.4-2.5 4.6 0 1.5.7 2.4 1.8 2.4 1 0 2-.7 2.8-1.9.3-.4.9-.1.7.3z" fill="#fff"/></svg>` },
+  "MS Office": { label:"MS Office", svg:`<svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="8.5" height="8.5" fill="#F25022"/><rect x="13" y="2.5" width="8.5" height="8.5" fill="#7FBA00"/><rect x="2.5" y="13" width="8.5" height="8.5" fill="#00A4EF"/><rect x="13" y="13" width="8.5" height="8.5" fill="#FFB900"/></svg>` },
+  "Midjourney": { label:"Midjourney", svg:`<svg viewBox="0 0 24 24" fill="none" stroke="#1B1B1F" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M11.2 15.5V4.2c-3.6 2-6 5.5-7 11.3z" fill="#1B1B1F"/><path d="M13 15.5V7.6c2.5 1.6 4.2 4 5 7.9z" fill="#1B1B1F"/><path d="M2.5 18.2c1.4 1.4 3 2.1 4.8 2.1h9.4c1.8 0 3.4-.7 4.8-2.1"/></svg>` },
+  "Stitch": { label:"Stitch", html: mono("St","#1F2937","#93C5FD") },
+  "Cursor": { label:"Cursor", svg:`<svg viewBox="0 0 24 24"><defs><linearGradient id="cur1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E7484"/><stop offset="1" stop-color="#22252E"/></linearGradient><linearGradient id="cur2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9CDD8"/><stop offset="1" stop-color="#565B69"/></linearGradient></defs><path d="M12 1.8 21.4 7v10L12 22.2 2.6 17V7z" fill="url(#cur1)"/><path d="M12 1.8 21.4 7 12 12.3 2.6 7z" fill="url(#cur2)"/><path d="M12 12.3V22.2L21.4 17V7z" fill="#3A3F4B"/></svg>` },
+  "Codex": { label:"Codex", svg:`<svg viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#0D0D0D"/><path d="M12 5.4c1.5 0 2.8.8 3.4 2 1.4.1 2.6 1 3.1 2.3.5 1.4.1 2.9-1 3.8.2 1.4-.4 2.8-1.6 3.5-1.2.8-2.7.7-3.9-.1-1.3.6-2.8.4-3.9-.5-1.1-.9-1.5-2.4-1.1-3.7-1-1-1.3-2.5-.8-3.8.6-1.3 1.9-2.1 3.3-2.1.6-.9 1.5-1.4 2.5-1.4z" fill="none" stroke="#fff" stroke-width="1.15" stroke-linejoin="round"/><path d="M12 9.1v5.8M9.6 10.5v3M14.4 10.5v3" stroke="#fff" stroke-width="1.15" stroke-linecap="round"/></svg>` },
+};
+
+function toolMarkup(name){
+  const t = TOOLS[name];
+  if(!t) return mono(name.slice(0,2), "#EEF1F6", "#5C6679");
+  return t.svg || t.html;
+}
+function toolLabel(name){ return (TOOLS[name] && TOOLS[name].label) || name; }
+
+/* ============ data ============ */
+const BRANCH_META = {
+  head:{label:"Leadership"},
+  design:{label:"Creative · UX/UI · Product"},
+  coordination:{label:"Client Coordination"},
+  product:{label:"Product Design"},
+  content:{label:"Content Strategy"},
+  campaign:{label:"Campaign Messaging"},
+  motion:{label:"Video &amp; Motion"},
+};
+
+const PEOPLE = [
+  {
+    name:"Lawrance Doss", branch:"head", isHead:true,
+    role:"Head of Strategy & Design", location:"Chennai",
+    resp:"Leads the creative function, sets priorities, reviews key projects, supports functional leads and makes sure client and internal requirements land well.",
+    tools:["ChatGPT","Claude","Canva","MS Office","Illustrator","Photoshop"],
+    skills:["Design Leadership","UX Strategy","Digital Experience Strategy","Product Strategy","Creative Direction","Design Thinking","Customer Experience","Design Systems","Stakeholder Management","Client Consulting","Team Leadership","Digital Transformation","AI-led Experience Design","Strategic Planning","Pitch & Proposal Development"]
+  },
+  {
+    projects:["Citi HK","Client Pitch Creatives","Website Revamp","Team Management"],
+    name:"Yuvaraj K", branch:"design", isLead:true,
+    role:"Team Lead — Client Pitch + Product", location:"Ramanathapuram",
+    resp:"Leads the creative team — allocates work, reviews design quality and drives client pitch designs, presentation concepts, product screens, prototypes and UX/UI solutions.",
+    tools:["ChatGPT","Claude","Gemini AI","Figma"],
+    skills:["UX Strategy","UI Design","Product Design","Gamification","Creative Approach","Prototyping","UX Research","Team Collaboration","AI Tool Exploration","Business-metric Approach"]
+  },
+
+  {
+    projects:["Citi SG","Citi HK","Citi UAE","Client Pitch Creatives","Aura RCM","UDB"],
+    name:"Abishek A", branch:"design",
+    role:"Citi + Product + X.ai", location:"Chennai",
+    resp:"Works on Citi projects, product UX/UI, X.ai interfaces, prototypes and visual enhancements.",
+    tools:["ChatGPT","Claude","Gemini AI","Figma","Photoshop","Illustrator"],
+    skills:["UI Design","Visual Design","Figma","Wireframing","Responsive Design","Graphic Design","Typography","Layout Design","Design Thinking","Prototyping","Brand Design","Creative Ideation","AI-assisted Design","Design Collaboration","Visual Research"]
+  },
+  {
+    projects:["Citi HK","Client Pitch Creatives","Aura RCM"],
+    name:"Jeeva M", branch:"design",
+    role:"Citi + Product", location:"Namakkal",
+    resp:"Supports Citi design requirements, product screens, UI improvements, responsive layouts and design adaptations.",
+    tools:["Figma","Claude","ChatGPT","Stitch","Gemini AI","Canva","Figma Make","Midjourney"],
+    skills:["UI Design","Product Design","User Research","Design Systems","Plugin Automation","Communication","Team Work"]
+  },
+  {
+    projects:["Citi SG","Citi HK","Citi UAE"],
+    name:"Navin Kumar R", branch:"design",
+    role:"Citi + MISC Works", location:"Erode",
+    resp:"Citi creatives, presentations, banners and quick-turnaround creative requirements.",
+    tools:["ChatGPT","Claude","Gemini AI","Figma","Photoshop","Illustrator"],
+    skills:["UI Design","Visual Design","Figma","Wireframing","Responsive Design","Graphic Design","Typography","Layout Design","Design Thinking","Prototyping","Brand Design","Creative Ideation","AI-assisted Design","Design Collaboration","Visual Research"]
+  },
+
+  {
+    projects:["Citi HK","Premji Invest"],
+    name:"Tinky Manisha", branch:"design",
+    role:"Citi + POC", location:"Chennai",
+    resp:"Works on Citi designs and proof-of-concepts — new layouts, interactions, prototypes and experience ideas.",
+    tools:["Figma","ChatGPT","Claude","Gemini AI","Stitch"],
+    skills:["UX Strategy","UI Design","Product Design","Prototyping","Research","Graphic Design","Team Collaboration"]
+  },
+  {
+    projects:["Citi HK","Client Pitch Creatives","Website Revamp"],
+    name:"Senior UX Designer", branch:"design",
+    role:"Experienced Hire — UX/UI + Design Reviews", location:"Chennai",
+    resp:"Experienced designer joining Yuvaraj's team — owns complex UX/UI and pitch work, supports design reviews, mentors the team and keeps quality consistent across Citi and product projects.",
+    tools:["Figma","ChatGPT","Claude","Gemini AI","Photoshop","Illustrator"],
+    skills:[]
+  },  {
+    projects:["Citi SG","Citi UAE","Client Pitch Creatives"],
+    name:"Cyril", branch:"coordination", isLead:true,
+    role:"Client Co-ordinator — Citi Core Jobs", location:"Thanjavur",
+    resp:"Coordinates client requirements, runs R&D, gathers feedback, clarifies briefs and connects client needs with internal teams.",
+    tools:["Figma","ChatGPT","Claude","Midjourney","Stitch","Gemini AI"],
+    skills:["UI/UX Design","UX Strategy","Interaction Design","User Journey Mapping","Information Architecture","Wireframing","Prototyping","Design Systems","Responsive Design","UX Audits","Usability Testing","Design Thinking","Stakeholder Management","Client Communication","Team Mentoring","Cross-functional Collaboration"]
+  },
+  {
+    projects:[],
+    name:"UI/UX Design Intern", branch:"coordination",
+    role:"UI/UX Design Intern", location:"Chennai",
+    resp:"Supports Cyril on client coordination — UI/UX design tasks, design adaptations and research for client requirements.",
+    tools:[],
+    skills:[]
+  },
+  {
+    projects:["Citi SG","Xerago Internal Products","Client Pitch Creatives","Content Creatives","Premji Invest"],
+    name:"Vinoth Raj", branch:"content", isLead:true,
+    role:"Content Lead", location:"Chennai",
+    resp:"Leads content strategy, B2B and enterprise communication, campaign messaging, website copy, UX content and tone consistency.",
+    tools:["ChatGPT","Claude","MS Office","Canva"],
+    skills:["Content Strategy","UX Writing","Website Content Strategy","Brand Messaging","Content Architecture","Content Leadership","Digital Content","Copywriting","Content Audits","Content Governance","Stakeholder Management","Client Consulting","Team Mentoring","AI-assisted Content","Cross-functional Collaboration"]
+  },
+  {
+    projects:["Citi SG","Merz","Xerago Internal Products"],
+    name:"Ahilan", branch:"product", col:"content",
+    role:"Client + Product + X.ai", location:"Madurai",
+    resp:"Creates client-facing designs, product UX design, X.ai and supporting design work.",
+    tools:["Figma","ChatGPT","Claude","Gemini AI","Midjourney"],
+    skills:["UX & Product Design","UI Design","Research","Design System Management","Information Architecture","Interaction Design","AI & Design Automation"]
+  },
+
+  {
+    projects:["Citi SG","Citi HK","Citi UAE","Xerago Internal Products"],
+    name:"Deepika", branch:"product", col:"content",
+    role:"Product", location:"Chennai",
+    resp:"Focuses on product UX/UI — wireframes, user flows, prototypes, components and usability improvements.",
+    tools:["Figma","ChatGPT","Claude","Gemini AI","Stitch"],
+    skills:["UX Strategy","UI Design","Product Design","ERP","Prototyping","Wireframing","User Research","User Flows","Information Architecture","Graphic Design","Team Collaboration"]
+  },  {
+    projects:["Citi SG","Citi UAE","Xerago Internal Products"],
+    name:"Kavyadharshini", branch:"product", col:"content",
+    role:"Citi + Product + MISC Works", location:"Madurai",
+    resp:"Supports Citi and product design requirements — research, drafting, design enhancements and miscellaneous work.",
+    tools:["Figma","ChatGPT","Claude","Cursor","Codex","Gemini AI","Stitch","Midjourney"],
+    skills:["End-to-End Product Design","AI-assisted UI/UX","Interaction Design","Information Architecture","Wireframing","Prototyping","Usability Testing","UX Research","User Flows","Visual Design","Design Critiques","Design Workflow Management","Front End","Back End"]
+  },
+  {
+    projects:[],
+    name:"UI/UX Design Intern ", branch:"product", col:"content",
+    role:"UI/UX Design Intern", location:"Chennai",
+    resp:"Supports Vinoth's team on product design — UI/UX design tasks, wireframes, research and design enhancements.",
+    tools:[],
+    skills:[]
+  },
+  {
+    projects:["Citi HK","Citi SG","Citi UAE","Content Creatives","Xerago Digital Marketing Activities"],
+    name:"Akash G Varadaraj", branch:"campaign", isLead:true,
+    role:"Copy and Communications Lead", location:"Chennai",
+    resp:"Develops B2B and enterprise campaign messaging, communication frameworks and value propositions with the creative and content teams.",
+    tools:["ChatGPT","Claude","Gemini AI","MS Office"],
+    skills:["Content Marketing Strategy","UI/UX Copywriting","Performance Marketing Copy","Social Media Marketing","UGC Ideation & Execution","Video Scripting","AI Content Generation","SEO & Blog Strategy","Strategy & Copywriting","Team Handling","Public Communication","Leadership","Client Communication","Content Architecture","AEO Writing","Conversion Copywriting","Content Editing and Auditing"]
+  },
+  {
+    projects:["Citi HK","Citi SG","Citi UAE","Ujjivan","Viewqwest","Internal Product Videos"],
+    name:"Arun Kumar", branch:"motion", isLead:true,
+    role:"Motion Lead — Video Design", location:"Chennai",
+    resp:"Leads video design, motion graphics, visual storytelling, product videos, R&D and client-facing motion requirements.",
+    tools:["Adobe Suite","Photoshop","After Effects","Illustrator","ChatGPT","Claude","Midjourney"],
+    skills:["Creative Direction & Strategy","Video Direction","Creative Video Strategy","Campaign Creative Strategy","Motion Design Direction","Visual Storytelling","Concept Development","Brand Communication","Content Strategy for Video","Storyboarding","Art Direction Support"]
+  },
+  {
+    projects:["Citi HK","Citi SG","Citi UAE","Ujjivan","Viewqwest","Internal Product Videos"],
+    name:"Sabari B", branch:"motion",
+    role:"Motion Designer", location:"Vellore",
+    resp:"Creates motion graphics, product videos, animations, edits, transitions and channel-specific video adaptations.",
+    tools:["After Effects","Premiere Pro","Photoshop","Illustrator","Claude","ChatGPT","Gemini AI","Midjourney"],
+    skills:["Motion Graphics","2D Animation","Video Editing","After Effects","Premiere Pro","Kinetic Typography","Visual Storytelling","Storyboarding","Compositing","UI Animation","Social Media Creatives","Graphic Design","Brand Design","AI-assisted Video","Creative Collaboration"]
+  },
+];
+
+/* ============ date of joining ============ */
+const DOJ = {
+  "Lawrance Doss":     "2025-10-22",
+  "Arun Kumar":        "2023-04-12",
+  "Vinoth Raj":        "2026-07-13",
+  "Akash G Varadaraj": "2026-07-22",
+  "Jeeva M":           "2026-04-01",
+  "Navin Kumar R":     "2026-04-01",
+  "Deepika":           "2026-06-05",
+  "Tinky Manisha":     "2026-07-08",
+  "Yuvaraj K":         "2026-02-18",
+  "Abishek A":         "2025-04-16",
+  "Sabari B":          "2026-03-16",
+  "Cyril":             "2024-11-01",
+  "Ahilan":            "2025-07-20",
+  "Kavyadharshini":    "2026-09-23",
+};
+PEOPLE.forEach(p => { p.doj = DOJ[p.name]; });
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dojDate  = p => new Date(p.doj + "T00:00:00");
+const dojDay   = p => String(dojDate(p).getDate()).padStart(2,'0');
+const dojMon   = p => MONTHS[dojDate(p).getMonth()];
+const dojYear  = p => dojDate(p).getFullYear();
+const dojLong  = p => `${dojDay(p)} ${dojMon(p)} ${dojYear(p)}`;
+
+function monthsSince(p, now = new Date()){
+  const d = dojDate(p);
+  let m = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
+  if(now.getDate() < d.getDate()) m -= 1;
+  return Math.max(0, m);
+}
+function tenureText(p){
+  const m = monthsSince(p);
+  if(m < 1)  return "This month";
+  if(m < 12) return m + (m === 1 ? " month" : " months");
+  const y = Math.floor(m / 12), r = m % 12;
+  return y + (y === 1 ? " yr" : " yrs") + (r ? " " + r + " mo" : "");
+}
+
+const COLLAB = [
+  { branch:"head", text:"<b>Lawrance</b> — overall leadership and prioritisation" },
+  { branch:"design", text:"<b>Yuvaraj + design team</b> — creative, UX/UI, product and Citi design" },
+  { branch:"coordination", text:"<b>Cyril + intern</b> — client coordination and requirements" },
+  { branch:"content", text:"<b>Vinoth + team</b> — content strategy and messaging" },
+  { branch:"product", text:"<b>Ahilan, Deepika, Kavya + intern</b> — end-to-end product design (Vinoth’s team)" },
+  { branch:"campaign", text:"<b>Akash</b> — campaign messaging and strategy" },
+  { branch:"motion", text:"<b>Arun + Sabari</b> — video, animation and motion graphics" },
+];
+
+const locIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7.58 7-13A7 7 0 0 0 5 9c0 5.42 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg>`;
+const initials = n => n.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const tagChip  = p => p.tag ? `<span class="tagchip">${p.tag}</span>` : '';
+
+/* ============ cards ============ */
+let i = 0;
+function makeCard(p){
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'card' + (p.isHead ? ' head' : '');
+  card.style.setProperty('--c', `var(--c-${p.branch})`);
+  card.style.animationDelay = (i++ * 40) + 'ms';
+  if(p.isHead) card.style.width = '380px';
+
+  card.innerHTML = `
+    <div class="id-row">
+      <div class="badge">${initials(p.name)}</div>
+      <div>
+        <div class="name">${p.name}${tagChip(p)}</div>
+        <div class="role">${p.role}</div>
+      </div>
+    </div>
+    <div class="meta-row">
+      <span class="loc">${locIcon}${p.location}</span>
+      <span class="more">${p.skills.length ? p.skills.length + " skills" : "Details"} <span class="ring">+</span></span>
+    </div>
+  `;
+  card.addEventListener('click', ()=> openPopup(p, card));
+  return card;
+}
+
+/* ============ popup + orbiting tools ============ */
+const overlay = document.getElementById('overlay');
+const stage   = document.getElementById('stage');
+const popup   = document.getElementById('popup');
+let lastFocus = null;
+
+function orbitMetrics(){
+  const vw = document.documentElement.clientWidth  || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
+  let token, gap, glyph;
+  if(vw < 560){ token = 34; gap = 20; glyph = 19; }
+  else if(vw < 820){ token = 40; gap = 32; glyph = 22; }
+  else if(vw < 1100){ token = 44; gap = 46; glyph = 25; }
+  else { token = 46; gap = 60; glyph = 26; }
+  const pad  = gap + token/2 + 14;
+  const popW = Math.max(230, Math.min(460, vw - 2*pad - 20));
+  return { vw, vh, token, gap, glyph, pad, popW };
+}
+
+function openPopup(p, trigger){
+  lastFocus = trigger;
+  stage.querySelectorAll('.token, .spoke').forEach(n=>n.remove());
+  popup.style.setProperty('--c', `var(--c-${p.branch})`);
+  stage.style.setProperty('--c', `var(--c-${p.branch})`);
+
+  const M = orbitMetrics();
+  stage.style.padding = M.pad + 'px';
+  popup.style.width   = M.popW + 'px';
+  stage.querySelectorAll('.token, .spoke').forEach(n=>n.remove());
+
+  popup.innerHTML = `
+    <button class="pop-replay" type="button" aria-label="Replay animation" title="Replay">↻</button>
+    <button class="pop-close" type="button" aria-label="Close">✕</button>
+    <div class="pop-head rv" style="--i:0">
+      <div class="pop-badge">${initials(p.name)}</div>
+      <div>
+        <div class="pop-name" id="popName">${p.name}${tagChip(p)}</div>
+        <div class="pop-role">${p.role}</div>
+      </div>
+    </div>
+    <div class="pop-meta rv" style="--i:1">
+      <span>${locIcon}${p.location}</span>
+      <span>${BRANCH_META[p.branch].label}</span>
+      ${p.tools.length ? `<span>${p.tools.length} tools</span>` : ""}
+      ${p.doj ? `<span>Joined ${dojLong(p)}</span>
+      <span>${tenureText(p)}</span>` : `<span>Joining soon</span>`}
+    </div>
+    <div class="pop-label rv" style="--i:2">Responsibility</div>
+    <p class="pop-resp rv" style="--i:3">${p.resp}</p>
+    ${(p.projects && p.projects.length) ? `
+      <div class="pop-label rv" style="--i:4">Projects · ${p.projects.length}</div>
+      <div class="pop-projects rv" style="--i:4">${p.projects.map((k,n)=>
+        `<span class="pchip" style="--pc:${pjColor(k)};--n:${n}">${k}</span>`).join('')}</div>` : ''}
+    ${p.skills.length ? `<div class="pop-divider rv" style="--i:5"></div>
+    <div class="pop-label rv" style="--i:5">Skills · ${p.skills.length}</div>
+    <div class="skills">${p.skills.map((s,n)=>`<span class="skill${n<3?' key':''}" style="--n:${n}">${s}</span>`).join('')}</div>` : ''}
+  `;
+
+  popup.querySelector('.pop-close').addEventListener('click', closePopup);
+  popup.querySelector('.pop-replay').addEventListener('click', e=>{
+    e.stopPropagation();
+    openPopup(p, lastFocus);
+  });
+  overlay.classList.remove('open');
+  void popup.offsetWidth;              /* force reflow so animations restart */
+  overlay.classList.add('open');
+  document.body.classList.add('locked');
+  popup.querySelector('.pop-close').focus();
+
+  requestAnimationFrame(()=>{
+    const w = popup.offsetWidth, h = popup.offsetHeight;
+    const rx = w/2 + M.gap, ry = h/2 + M.gap;
+    const n  = p.tools.length;
+
+    p.tools.forEach((tool, idx)=>{
+      const deg = -90 + (360/n) * idx;
+      const rad = deg * Math.PI/180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const cand = [];
+      if(Math.abs(cos) > 1e-4) cand.push(rx/Math.abs(cos));
+      if(Math.abs(sin) > 1e-4) cand.push(ry/Math.abs(sin));
+      const t = Math.min.apply(null, cand);
+      const x = cos * t, y = sin * t;
+      const delay = (260 + idx*110) + 'ms';
+
+      const spoke = document.createElement('div');
+      spoke.className = 'spoke';
+      spoke.style.setProperty('--len', Math.hypot(x,y) + 'px');
+      spoke.style.setProperty('--ang', deg + 'deg');
+      spoke.style.setProperty('--d', delay);
+      stage.appendChild(spoke);
+
+      const el = document.createElement('div');
+      el.className = 'token';
+      el.style.width  = M.token + 'px';
+      el.style.height = M.token + 'px';
+      el.style.setProperty('--gs', M.glyph + 'px');
+      el.style.setProperty('--tx', x + 'px');
+      el.style.setProperty('--ty', y + 'px');
+      el.style.setProperty('--d', delay);
+      el.title = toolLabel(tool);
+      el.innerHTML = `<span class="glyph"><span class="bobber">${toolMarkup(tool)}</span></span><span class="lbl">${toolLabel(tool)}</span>`;
+      stage.appendChild(el);
+    });
+  });
+}
+
+function closePopup(){
+  overlay.classList.remove('open');
+  document.body.classList.remove('locked');
+  setTimeout(()=> stage.querySelectorAll('.token, .spoke').forEach(n=>n.remove()), 200);
+  if(lastFocus) lastFocus.focus();
+}
+
+overlay.addEventListener('click', e=>{
+  if(!e.target.isConnected) return;          /* node was replaced by a re-render */
+  if(popup.contains(e.target)) return;
+  if(e.target.closest && e.target.closest('.token')) return;
+  closePopup();
+});
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closePopup(); });
+
+/* ============ render ============ */
+document.getElementById('headRow').appendChild(makeCard(PEOPLE.find(p=>p.isHead)));
+
+const branchOrder = ['design','coordination','content','campaign','motion'];
+const rail = document.getElementById('branchRail');
+
+branchOrder.forEach(key=>{
+  const col = document.createElement('div');
+  col.className = 'branch-col';
+  col.style.setProperty('--c', `var(--c-${key})`);
+
+  const tag = document.createElement('div');
+  tag.className = 'branch-tag';
+  tag.innerHTML = BRANCH_META[key].label;
+  col.appendChild(tag);
+
+  const inCol   = p => (p.col || p.branch) === key;
+  const lead    = PEOPLE.find(p=>inCol(p) && p.isLead);
+  const members = PEOPLE.filter(p=>inCol(p) && !p.isLead);
+  if(lead) col.appendChild(makeCard(lead));
+
+  if(members.length){
+    const wrap = document.createElement('div');
+    wrap.className = 'members';
+    let shown = null;
+    members.forEach(m=>{
+      if(m.branch !== key && m.branch !== shown){
+        shown = m.branch;
+        const sub = document.createElement('div');
+        sub.className = 'sub-tag';
+        sub.style.setProperty('--c', `var(--c-${m.branch})`);
+        sub.innerHTML = BRANCH_META[m.branch].label;
+        wrap.appendChild(sub);
+      }
+      wrap.appendChild(makeCard(m));
+    });
+    col.appendChild(wrap);
+  }
+  rail.appendChild(col);
+});
+rail.style.setProperty('--edge', (100 / (2 * branchOrder.length)) + '%');
+
+const legendEl = document.getElementById('legend');
+COLLAB.forEach(c=>{
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  item.innerHTML = `<span class="legend-dot" style="background:var(--c-${c.branch})"></span><span>${c.text}</span>`;
+  legendEl.appendChild(item);
+});
+
+
+/* ============ projects ============ */
+const PJ_CATS = {
+  citi:     { label:"Citi engagements" },
+  client:   { label:"Client accounts" },
+  internal: { label:"Internal products" },
+  pitch:    { label:"Pitch & content" },
+  manage:   { label:"Management" },
+};
+
+const PROJECTS = {
+  "Citi SG":                  { cat:"citi",     desc:"Citi Singapore — the widest Citi engagement, spanning campaign creative and product design." },
+  "Citi HK":                  { cat:"citi",     desc:"Citi Hong Kong — campaign creatives, banners and always-on design requests." },
+  "Citi UAE":                 { cat:"citi",     desc:"Citi UAE — regional adaptations and campaign rollouts." },
+  "Citi Creatives":           { cat:"citi",     desc:"Shared Citi creative pool — artwork, adaptations and quick-turnaround requests." },
+  "Ujjivan":                  { cat:"client",   desc:"Client creatives for Ujjivan — campaign and brand assets." },
+  "Viewqwest":                { cat:"client",   desc:"Client creatives for Viewqwest — campaign and brand assets." },
+  "Premji Invest":            { cat:"client",   desc:"Premji Invest — content creatives and presentation design." },
+  "Merz":                     { cat:"client",   desc:"Merz — client-facing design support." },
+  "Aura RCM":                 { cat:"client",   desc:"Aura RCM — product screens and interface design." },
+  "UDB":                      { cat:"client",   desc:"UDB — product design support." },
+  "Xerago Internal Products": { cat:"internal", desc:"The Xone internal product suite — UX, UI and design-system work." },
+  "Internal Product Videos":  { cat:"internal", desc:"Product films, motion graphics and explainers for the internal suite." },
+  "Website Revamp":           { cat:"internal", desc:"Xerago website revamp — structure, pages and visual system." },
+  "Xerago Digital Marketing Activities": { cat:"internal", desc:"Xerago's own digital marketing — campaign copy, communications and channel content." },
+  "Client Pitch Creatives":   { cat:"pitch",    desc:"Pitch decks, concept creatives and new-business proposals." },
+  "Content Creatives":        { cat:"pitch",    desc:"Content-led creatives — copy, messaging and campaign narrative." },
+  "Team Management":          { cat:"manage",   desc:"Work allocation, design reviews, quality and delivery oversight." },
+};
+
+const teamOf = key => PEOPLE.filter(p => (p.projects || []).includes(key));
+const pjColor = key => `var(--c-${PROJECTS[key].cat})`;
+
+const PJ_KEYS = Object.keys(PROJECTS).sort((a,b)=>{
+  const order = Object.keys(PJ_CATS);
+  const d = order.indexOf(PROJECTS[a].cat) - order.indexOf(PROJECTS[b].cat);
+  return d || teamOf(b).length - teamOf(a).length || a.localeCompare(b);
+});
+
+/* ---- state ---- */
+let pjMode   = 'project';
+let pjQuery  = '';
+let pjCat    = 'all';
+
+const pjBody    = document.getElementById('pjBody');
+const pjFilters = document.getElementById('pjFilters');
+const pjSearch  = document.getElementById('pjSearch');
+
+/* ---- filter chips ---- */
+function buildFilters(){
+  const counts = {};
+  PJ_KEYS.forEach(k => counts[PROJECTS[k].cat] = (counts[PROJECTS[k].cat] || 0) + 1);
+
+  const chips = [['all', 'All projects', PJ_KEYS.length]]
+    .concat(Object.keys(PJ_CATS).map(c => [c, PJ_CATS[c].label, counts[c] || 0]));
+
+  pjFilters.innerHTML = chips.map(([key,label,n]) => `
+    <button type="button" class="fchip" data-cat="${key}"
+            aria-pressed="${key === pjCat}"
+            ${key === 'all' ? '' : `style="--c:var(--c-${key})"`}>
+      ${key === 'all' ? '' : '<span class="dot"></span>'}${label} <span class="n">${n}</span>
+    </button>`).join('');
+
+  pjFilters.querySelectorAll('.fchip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pjCat = btn.dataset.cat;
+      pjFilters.querySelectorAll('.fchip').forEach(b =>
+        b.setAttribute('aria-pressed', b.dataset.cat === pjCat));
+      renderProjects();
+    });
+  });
+}
+
+/* ---- render ---- */
+function renderProjects(){
+  const q = pjQuery.trim().toLowerCase();
+  const hit = t => !q || t.toLowerCase().includes(q);
+  let n = 0;
+
+  if(pjMode === 'project'){
+    const keys = PJ_KEYS.filter(k => {
+      if(pjCat !== 'all' && PROJECTS[k].cat !== pjCat) return false;
+      return hit(k) || hit(PROJECTS[k].desc) || teamOf(k).some(p => hit(p.name));
+    });
+
+    if(!keys.length) return showEmpty();
+
+    pjBody.innerHTML = `<div class="pj-grid">${keys.map(k => {
+      const mates = teamOf(k);
+      const shown = mates.slice(0,5);
+      const rest  = mates.length - shown.length;
+      return `
+        <button type="button" class="pj-card" data-pj="${k}"
+                style="--c:${pjColor(k)};animation-delay:${(n++) * 38}ms">
+          <div class="pj-cat">${PJ_CATS[PROJECTS[k].cat].label}</div>
+          <div class="pj-name">${k}</div>
+          <div class="pj-desc">${PROJECTS[k].desc}</div>
+          <div class="pj-foot">
+            <div class="avatars">
+              ${shown.map(p => `<span class="av" title="${p.name}">${initials(p.name)}</span>`).join('')}
+              ${rest > 0 ? `<span class="av rest">+${rest}</span>` : ''}
+            </div>
+            <span class="pj-count">${mates.length} ${mates.length === 1 ? 'person' : 'people'}</span>
+          </div>
+        </button>`;
+    }).join('')}</div>`;
+
+    pjBody.querySelectorAll('.pj-card').forEach(card =>
+      card.addEventListener('click', () => openProjectPopup(card.dataset.pj, card)));
+
+  } else {
+    const staff = PEOPLE.filter(p => (p.projects || []).length).filter(p => {
+      const mine = p.projects.filter(k => pjCat === 'all' || PROJECTS[k].cat === pjCat);
+      if(!mine.length) return false;
+      return hit(p.name) || hit(p.role) || mine.some(hit);
+    });
+
+    if(!staff.length) return showEmpty();
+
+    pjBody.innerHTML = `<div class="pp-list">${staff.map(p => `
+      <button type="button" class="pp-row" data-name="${p.name}"
+              style="--c:var(--c-${p.branch});animation-delay:${(n++) * 34}ms">
+        <span class="pp-id">
+          <span class="badge" style="--c:var(--c-${p.branch})">${initials(p.name)}</span>
+          <span>
+            <span class="name" style="display:block">${p.name}${tagChip(p)}</span>
+            <span class="role" style="display:block;color:var(--c-${p.branch})">${p.role}</span>
+          </span>
+        </span>
+        <span class="pp-chips">${p.projects.map(k =>
+          `<span class="pchip" style="--pc:${pjColor(k)}">${k}</span>`).join('')}</span>
+      </button>`).join('')}</div>`;
+
+    pjBody.querySelectorAll('.pp-row').forEach(row =>
+      row.addEventListener('click', () => {
+        const person = PEOPLE.find(p => p.name === row.dataset.name);
+        if(person) openPopup(person, row);
+      }));
+  }
+}
+
+function showEmpty(){
+  pjBody.innerHTML = `<div class="pj-empty"><b>Nothing matches that</b>
+    Try a different name, client or project — or clear the filters to see everything.</div>`;
+}
+
+/* ---- project popup ---- */
+function openProjectPopup(key, trigger){
+  const pj    = PROJECTS[key];
+  const mates = teamOf(key);
+  lastFocus = trigger;
+
+  stage.querySelectorAll('.token, .spoke').forEach(n => n.remove());
+  stage.style.padding = '0px';
+  popup.style.setProperty('--c', pjColor(key));
+  stage.style.setProperty('--c', pjColor(key));
+  popup.style.width = 'min(500px, 92vw)';
+
+  popup.innerHTML = `
+    <button class="pop-close" type="button" aria-label="Close">✕</button>
+    <div class="pop-head rv" style="--i:0">
+      <div class="pop-badge">${mates.length}</div>
+      <div>
+        <div class="pop-name" id="popName">${key}</div>
+        <div class="pop-role">${PJ_CATS[pj.cat].label}</div>
+      </div>
+    </div>
+    <div class="pop-label rv" style="--i:2">What this covers</div>
+    <p class="pop-resp rv" style="--i:3">${pj.desc}</p>
+    <div class="pop-divider rv" style="--i:4"></div>
+    <div class="pop-label rv" style="--i:4">On this · ${mates.length}</div>
+    <div class="roster${mates.length < 6 ? ' short' : ''}">${mates.map((p,n) => `
+      <button type="button" class="rmate" data-name="${p.name}" style="--n:${n}">
+        <span class="badge" style="--c:var(--c-${p.branch})">${initials(p.name)}</span>
+        <span>
+          <span class="name" style="display:block">${p.name}${tagChip(p)}</span>
+          <span class="role" style="display:block">${p.role}</span>
+        </span>
+        <span class="go">›</span>
+      </button>`).join('')}</div>
+  `;
+
+  popup.querySelector('.pop-close').addEventListener('click', closePopup);
+  popup.querySelectorAll('.rmate').forEach(btn =>
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const person = PEOPLE.find(p => p.name === btn.dataset.name);
+      if(person) openPopup(person, trigger);
+    }));
+
+  overlay.classList.remove('open');
+  void popup.offsetWidth;
+  overlay.classList.add('open');
+  document.body.classList.add('locked');
+  popup.querySelector('.pop-close').focus();
+}
+
+
+/* ============ date of joining view ============ */
+const djBody   = document.getElementById('djBody');
+
+function renderDates(){
+  const staff = PEOPLE.filter(p => p.doj);
+
+  staff.sort((a,b) => dojDate(a) - dojDate(b));
+
+  const years = [];
+  staff.forEach(p => { const y = dojYear(p); if(!years.includes(y)) years.push(y); });
+
+  let n = 0;
+  djBody.innerHTML = `<div class="tl">${years.map(y => {
+    const rows = staff.filter(p => dojYear(p) === y);
+    return `
+      <div class="tl-year">${y} <span>${rows.length} joined</span></div>
+      <div class="tl-rows">${rows.map(p => `
+        <button type="button" class="tl-row" data-name="${p.name}"
+                style="--c:var(--c-${p.branch});animation-delay:${(n++) * 34}ms">
+          <span class="tl-date"><b>${dojDay(p)}</b>${dojMon(p)}</span>
+          <span class="tl-dot"></span>
+          <span class="tl-id">
+            <span class="badge" style="--c:var(--c-${p.branch})">${initials(p.name)}</span>
+            <span>
+              <span class="name">${p.name}${tagChip(p)}</span>
+              <span class="role">${p.role}</span>
+            </span>
+          </span>
+          <span class="tl-right">
+            <span class="tl-fn">${BRANCH_META[p.branch].label}</span>
+            <span class="tl-tenure">${tenureText(p)}</span>
+          </span>
+        </button>`).join('')}</div>`;
+  }).join('')}</div>`;
+
+  djBody.querySelectorAll('.tl-row').forEach(row =>
+    row.addEventListener('click', () => {
+      const person = PEOPLE.find(p => p.name === row.dataset.name);
+      if(person) openPopup(person, row);
+    }));
+}
+
+/* ============ tools view ============ */
+const TOOL_CATS = {
+  ai:       { label:"AI & assistants", c:"coordination" },
+  design:   { label:"Design & prototyping", c:"design" },
+  creative: { label:"Creative & motion", c:"motion" },
+  office:   { label:"Productivity", c:"head" },
+};
+
+const TOOL_CAT_OF = {
+  "ChatGPT":"ai", "Claude":"ai", "Gemini AI":"ai", "Midjourney":"ai",
+  "Stitch":"ai", "Cursor":"ai", "Codex":"ai",
+  "Figma":"design", "Figma Make":"design", "Canva":"design",
+  "Photoshop":"creative", "Illustrator":"creative", "After Effects":"creative",
+  "Premiere Pro":"creative", "Adobe Suite":"creative",
+  "MS Office":"office",
+};
+
+const toolCat   = t => TOOL_CAT_OF[t] || "office";
+const toolColor = t => `var(--c-${TOOL_CATS[toolCat(t)].c})`;
+const usersOf   = t => PEOPLE.filter(p => (p.tools || []).includes(t));
+
+const TOOL_KEYS = Array.from(new Set(PEOPLE.flatMap(p => p.tools || [])));
+const TOOL_MAX  = Math.max.apply(null, TOOL_KEYS.map(t => usersOf(t).length));
+
+let tlSort  = 'use';
+let tlCat   = 'all';
+let tlQuery = '';
+
+const tlBody    = document.getElementById('tlBody');
+const tlFilters = document.getElementById('tlFilters');
+const tlSearch  = document.getElementById('tlSearch');
+
+function buildToolFilters(){
+  const counts = {};
+  TOOL_KEYS.forEach(t => counts[toolCat(t)] = (counts[toolCat(t)] || 0) + 1);
+
+  const chips = [['all', 'All tools', TOOL_KEYS.length]]
+    .concat(Object.keys(TOOL_CATS).map(c => [c, TOOL_CATS[c].label, counts[c] || 0]));
+
+  tlFilters.innerHTML = chips.map(([key,label,n]) => `
+    <button type="button" class="fchip" data-cat="${key}"
+            aria-pressed="${key === tlCat}"
+            ${key === 'all' ? '' : `style="--c:var(--c-${TOOL_CATS[key].c})"`}>
+      ${key === 'all' ? '' : '<span class="dot"></span>'}${label} <span class="n">${n}</span>
+    </button>`).join('');
+
+  tlFilters.querySelectorAll('.fchip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tlCat = btn.dataset.cat;
+      tlFilters.querySelectorAll('.fchip').forEach(b =>
+        b.setAttribute('aria-pressed', b.dataset.cat === tlCat));
+      renderTools();
+    });
+  });
+}
+
+function renderTools(){
+  const q   = tlQuery.trim().toLowerCase();
+  const hit = t => !q || String(t).toLowerCase().includes(q);
+
+  let keys = TOOL_KEYS.filter(t => {
+    if(tlCat !== 'all' && toolCat(t) !== tlCat) return false;
+    return hit(t) || hit(toolLabel(t)) || hit(TOOL_CATS[toolCat(t)].label);
+  });
+
+  keys.sort((a,b) => tlSort === 'use'
+    ? (usersOf(b).length - usersOf(a).length) || a.localeCompare(b)
+    : a.localeCompare(b));
+
+  if(!keys.length){
+    tlBody.innerHTML = `<div class="pj-empty"><b>No tool matches that</b>
+      Try another name — or clear the filters to see every tool.</div>`;
+    return;
+  }
+
+  let n = 0;
+  tlBody.innerHTML = `<div class="tool-grid">${keys.map(t => {
+    const mates = usersOf(t);
+    const shown = mates.slice(0,4);
+    const rest  = mates.length - shown.length;
+    return `
+      <button type="button" class="tool-card" data-tool="${t}"
+              style="--c:${toolColor(t)};animation-delay:${(n++) * 34}ms">
+        <div class="tool-top">
+          <span class="tool-glyph">${toolMarkup(t)}</span>
+          <span>
+            <span class="tool-name">${t}</span>
+            <span class="tool-cat">${TOOL_CATS[toolCat(t)].label}</span>
+          </span>
+        </div>
+        <div class="tool-bar"><i style="--w:${Math.round(mates.length / TOOL_MAX * 100)}%"></i></div>
+        <div class="tool-foot">
+          <div class="avatars">
+            ${shown.map(p => `<span class="av" title="${p.name}">${initials(p.name)}</span>`).join('')}
+            ${rest > 0 ? `<span class="av rest">+${rest}</span>` : ''}
+          </div>
+          <span class="tool-count">${mates.length} ${mates.length === 1 ? 'user' : 'users'}</span>
+        </div>
+      </button>`;
+  }).join('')}</div>`;
+
+  tlBody.querySelectorAll('.tool-card').forEach(card =>
+    card.addEventListener('click', () => openToolPopup(card.dataset.tool, card)));
+}
+
+function openToolPopup(tool, trigger){
+  const mates = usersOf(tool);
+  lastFocus = trigger;
+
+  stage.querySelectorAll('.token, .spoke').forEach(n => n.remove());
+  stage.style.padding = '0px';
+  popup.style.setProperty('--c', toolColor(tool));
+  stage.style.setProperty('--c', toolColor(tool));
+  popup.style.width = 'min(500px, 92vw)';
+
+  popup.innerHTML = `
+    <button class="pop-close" type="button" aria-label="Close">✕</button>
+    <div class="pop-head rv" style="--i:0">
+      <div class="pop-toolhead">${toolMarkup(tool)}</div>
+      <div>
+        <div class="pop-name" id="popName">${tool}</div>
+        <div class="pop-role">${TOOL_CATS[toolCat(tool)].label}</div>
+      </div>
+    </div>
+    <div class="pop-meta rv" style="--i:1">
+      <span>${mates.length} of ${PEOPLE.length} people</span>
+      <span>${Math.round(mates.length / PEOPLE.length * 100)}% of the team</span>
+    </div>
+    <div class="pop-divider rv" style="--i:4"></div>
+    <div class="pop-label rv" style="--i:4">Used by · ${mates.length}</div>
+    <div class="roster${mates.length < 6 ? ' short' : ''}">${mates.map((p,n) => `
+      <button type="button" class="rmate" data-name="${p.name}" style="--n:${n}">
+        <span class="badge" style="--c:var(--c-${p.branch})">${initials(p.name)}</span>
+        <span>
+          <span class="name" style="display:block">${p.name}${tagChip(p)}</span>
+          <span class="role" style="display:block">${p.role}</span>
+        </span>
+        <span class="go">›</span>
+      </button>`).join('')}</div>
+  `;
+
+  popup.querySelector('.pop-close').addEventListener('click', closePopup);
+  popup.querySelectorAll('.rmate').forEach(btn =>
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const person = PEOPLE.find(p => p.name === btn.dataset.name);
+      if(person) openPopup(person, trigger);
+    }));
+
+  overlay.classList.remove('open');
+  void popup.offsetWidth;
+  overlay.classList.add('open');
+  document.body.classList.add('locked');
+  popup.querySelector('.pop-close').focus();
+}
+
+document.getElementById('segToolUse').addEventListener('click', () => setToolSort('use'));
+document.getElementById('segToolAZ').addEventListener('click',  () => setToolSort('az'));
+function setToolSort(s){
+  tlSort = s;
+  document.getElementById('segToolUse').setAttribute('aria-pressed', s === 'use');
+  document.getElementById('segToolAZ').setAttribute('aria-pressed',  s === 'az');
+  renderTools();
+}
+
+let tlTimer;
+tlSearch.addEventListener('input', e => {
+  clearTimeout(tlTimer);
+  const v = e.target.value;
+  tlTimer = setTimeout(() => { tlQuery = v; renderTools(); }, 130);
+});
+
+/* ---- tabs ---- */
+const views = { team:     document.getElementById('view-team'),
+                dates:    document.getElementById('view-dates'),
+                projects: document.getElementById('view-projects'),
+                tools:    document.getElementById('view-tools') };
+
+function switchView(name){
+  Object.keys(views).forEach(k => views[k].classList.toggle('is-active', k === name));
+  document.querySelectorAll('.tab').forEach(t =>
+    t.setAttribute('aria-selected', t.dataset.view === name));
+  if(name === 'projects' && !pjBody.childElementCount) renderProjects();
+  if(name === 'dates'    && !djBody.childElementCount) renderDates();
+  if(name === 'tools'    && !tlBody.childElementCount) renderTools();
+}
+
+document.querySelectorAll('.tab').forEach(t =>
+  t.addEventListener('click', () => switchView(t.dataset.view)));
+
+document.getElementById('segProject').addEventListener('click', () => setMode('project'));
+document.getElementById('segPerson').addEventListener('click', () => setMode('person'));
+function setMode(m){
+  pjMode = m;
+  document.getElementById('segProject').setAttribute('aria-pressed', m === 'project');
+  document.getElementById('segPerson').setAttribute('aria-pressed', m === 'person');
+  renderProjects();
+}
+
+let pjTimer;
+pjSearch.addEventListener('input', e => {
+  clearTimeout(pjTimer);
+  const v = e.target.value;
+  pjTimer = setTimeout(() => { pjQuery = v; renderProjects(); }, 130);
+});
+
+buildFilters();
+renderProjects();
+buildToolFilters();
+renderTools();
+renderDates();
+
+document.getElementById('cntTeam').textContent     = PEOPLE.length;
+document.getElementById('cntDates').textContent    = PEOPLE.filter(p => p.doj).length;
+document.getElementById('cntProjects').textContent = PJ_KEYS.length;
+document.getElementById('cntTools').textContent    = TOOL_KEYS.length;
+
+const skillCount = new Set(PEOPLE.flatMap(p=>p.skills)).size;
+const toolCount  = new Set(PEOPLE.flatMap(p=>p.tools)).size;
+document.getElementById('footer').textContent =
+  `${PEOPLE.length} people · ${branchOrder.length} functions · ${PJ_KEYS.length} projects · ${skillCount} skills · ${toolCount} tools`;
+</script>
+
+</body>
+</html>

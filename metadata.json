@@ -1,0 +1,6 @@
+{
+  "name": "Strategy & Design — Team Structure",
+  "description": "Interactive map of the Xerago Strategy & Design team, joining timeline, projects, and tool stack.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
